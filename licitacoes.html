@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Agenda de Licitações - Vic Pharma</title>
+<style>
+  :root{--primary:#0073b5;--accent:#00a86b}
+  body{font-family:"Segoe UI",Arial,Roboto,sans-serif;background:linear-gradient(180deg,#f0f7ff 0%,#fff 100%);margin:0;padding:30px;color:#222}
+  header{text-align:center;margin-bottom:24px}
+  header img{width:240px}
+  .card{background:#fff;border-radius:10px;padding:22px;box-shadow:0 6px 20px rgba(0,0,0,.07);margin-bottom:20px}
+  h1{color:var(--primary);margin:8px 0 0}
+  .row{display:flex;flex-wrap:wrap;gap:14px}
+  .field{flex:1 1 220px;display:flex;flex-direction:column}
+  label{font-weight:600;color:#034a6b;margin-bottom:6px}
+  input,select{padding:8px;border:1px solid #ccdbe6;border-radius:6px}
+  button{background:var(--primary);color:#fff;border:0;padding:10px 18px;border-radius:8px;cursor:pointer;font-weight:700}
+  button.secondary{background:#999}
+  table{width:100%;border-collapse:collapse;margin-top:14px;background:#fff;border-radius:8px;overflow:hidden}
+  th,td{padding:10px;border-bottom:1px solid #eef6fb;text-align:left;font-size:13px}
+  th{background:#e9f6ff;color:#034a6b;font-weight:700}
+  tr:hover{background:#f5fbff}
+  .resumo{background:#eef9f3;padding:12px;border-left:4px solid var(--accent);border-radius:6px;margin-top:14px;font-weight:700;color:#0b6b4b}
+  .small{font-size:12px;color:#666}
+  .hoje{background-color:#c8f7c5 !important;}
+</style>
+</head>
+<body>
+  <header>
+    <img src="https://lh3.googleusercontent.com/d/1ygOs3CjXsor2-h0yPEf5KWva-thAZned" alt="Logo" />
+    <h1>Agenda de Licitações</h1>
+    <div class="small">Visão das licitações a participar nos dias seguintes</div>
+  </header>
+
+  <div class="card">
+    <div class="row">
+      <div class="field"><label>Número do Pregão</label><input id="numero_pregao" type="text"></div>
+      <div class="field"><label>Número da Grade</label><input id="numero_grade" type="text"></div>
+      <div class="field"><label>Data do Certame</label><input id="data_certame" type="date"></div>
+      <div class="field"><label>Horário do Certame</label><input id="hora_certame" type="time"></div>
+      <div class="field"><label>Distribuidor Credenciado</label><input id="distribuidor" type="text"></div>
+      <div class="field"><label>Portal de Participação</label><input id="portal" type="text" placeholder="Ex: BLL, Licitanet"></div>
+      <div class="field"><label>Nome do Órgão</label><input id="orgao" type="text"></div>
+      <div class="field"><label>UF</label>
+        <select id="uf">
+          <option value="">Selecione</option>
+          <option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option><option value="AM">AM</option>
+          <option value="BA">BA</option><option value="CE">CE</option><option value="DF">DF</option><option value="ES">ES</option>
+          <option value="GO">GO</option><option value="MA">MA</option><option value="MT">MT</option><option value="MS">MS</option>
+          <option value="MG">MG</option><option value="PA">PA</option><option value="PB">PB</option><option value="PR">PR</option>
+          <option value="PE">PE</option><option value="PI">PI</option><option value="RJ">RJ</option><option value="RN">RN</option>
+          <option value="RS">RS</option><option value="RO">RO</option><option value="RR">RR</option><option value="SC">SC</option>
+          <option value="SP">SP</option><option value="SE">SE</option><option value="TO">TO</option>
+        </select>
+      </div>
+      <div class="field"><label>Valor Total do Pregão (R$)</label><input id="valor_total" type="number" step="0.01"></div>
+      <div class="field"><label>UASG</label><input id="uasg" type="text" placeholder="Ex: 123456"></div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <button id="saveBtn">💾 Salvar Licitação</button>
+      <button id="clearBtn" class="secondary">🧹 Limpar Campos</button>
+      <button id="reloadBtn" style="background:var(--accent)">🔄 Recarregar Histórico</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3>📅 Histórico de Licitações</h3>
+      <div class="small">Ordenado por data do certame — próximos no topo</div>
+    </div>
+
+    <table id="tabela">
+      <thead>
+        <tr>
+          <th>Data do Certame</th><th>Hora</th><th>Pregão</th><th>Grade</th>
+          <th>Distribuidor</th><th>Portal</th><th>Órgão</th><th>UF</th><th>Valor (R$)</th><th>UASG</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div id="resumo" class="resumo" style="display:none"></div>
+  </div>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbzeoMrb_LREpGzcGVUiJN3Pd7ANePiMvHdQmnYsLvs9_fm3UN15huSAI2aspeP0jz-eAg/exec"; // <<-- substitua pelo seu Apps Script
+
+const inputs = {
+  numero_pregao: document.getElementById("numero_pregao"),
+  numero_grade: document.getElementById("numero_grade"),
+  data_certame: document.getElementById("data_certame"),
+  hora_certame: document.getElementById("hora_certame"),
+  distribuidor: document.getElementById("distribuidor"),
+  portal: document.getElementById("portal"),
+  orgao: document.getElementById("orgao"),
+  uf: document.getElementById("uf"),
+  valor_total: document.getElementById("valor_total"),
+  uasg: document.getElementById("uasg")
+};
+
+function formatMoney(v) {
+  if (v === "" || v === null || v === undefined) return "";
+  const n = Number(v);
+  if (isNaN(n)) return v;
+  return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+async function carregarLicitacoes() {
+  const tbody = document.querySelector("#tabela tbody");
+  tbody.innerHTML = "<tr><td colspan='10'>⏳ Carregando...</td></tr>";
+
+  try {
+    const res = await fetch(API_URL);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    const lista = Array.isArray(data) ? data.slice() : [];
+    lista.sort((a,b) => new Date(a.DataCertame||"") - new Date(b.DataCertame||""));
+
+    tbody.innerHTML = "";
+    const hoje = new Date();
+    hoje.setHours(0,0,0,0);
+
+    lista.forEach(item => {
+      if (!item.DataCertame) return; // ignora linhas sem data
+
+      const dataCertame = new Date(item.DataCertame);
+      dataCertame.setHours(0,0,0,0);
+
+      // 🔽 FILTRA licitações futuras ou de hoje
+      if (dataCertame < hoje) return;
+
+      const dataFmt = dataCertame.toLocaleDateString("pt-BR");
+      let horaFmt = "";
+      if (item.HoraCertame) {
+        const horaStr = String(item.HoraCertame);
+        const match = horaStr.match(/(\d{1,2}):(\d{2})/);
+        horaFmt = match ? `${match[1].padStart(2,"0")}:${match[2]}` : horaStr.slice(0,5);
+      }
+
+      const row = document.createElement("tr");
+
+      // --- Destaca Hoje e Amanhã ---
+      const amanha = new Date(hoje);
+      amanha.setDate(hoje.getDate() + 1);
+
+      if (dataCertame.getTime() === hoje.getTime()) {
+        row.style.backgroundColor = "#c8f7c5"; // verde (hoje)
+      } else if (dataCertame.getTime() === amanha.getTime()) {
+        row.style.backgroundColor = "#fff7c5"; // amarelo (amanhã)
+      }
+
+      row.innerHTML = `
+        <td>${dataFmt}</td>
+        <td>${horaFmt}</td>
+        <td>${item.NumeroPregao || ""}</td>
+        <td>${item.NumeroGrade || ""}</td>
+        <td>${item.Distribuidor || ""}</td>
+        <td>${item.Portal || ""}</td>
+        <td>${item.Orgao || ""}</td>
+        <td>${item.UF || ""}</td>
+        <td>${item.ValorTotal ? formatMoney(item.ValorTotal) : ""}</td>
+        <td>${item.UASG || ""}</td>
+      `;
+      tbody.appendChild(row);
+    });
+
+    // Caso não haja registros futuros:
+    if (tbody.children.length === 0) {
+      tbody.innerHTML = "<tr><td colspan='10'>✅ Nenhuma licitação futura ou de hoje.</td></tr>";
+    }
+
+  } catch (err) {
+    console.error(err);
+    tbody.innerHTML = "<tr><td colspan='10'>Erro ao carregar dados. Verifique o link do Google Script.</td></tr>";
+  }
+}
+
+document.getElementById("saveBtn").addEventListener("click", async () => {
+  const lic = {
+    NumeroPregao: inputs.numero_pregao.value.trim(),
+    NumeroGrade: inputs.numero_grade.value.trim(),
+    DataCertame: inputs.data_certame.value,
+    HoraCertame: inputs.hora_certame.value,
+    Distribuidor: inputs.distribuidor.value.trim(),
+    Portal: inputs.portal.value.trim(),
+    Orgao: inputs.orgao.value.trim(),
+    UF: inputs.uf.value,
+    ValorTotal: inputs.valor_total.value,
+    UASG: inputs.uasg.value.trim()
+  };
+  if (!lic.NumeroPregao || !lic.DataCertame) {
+    alert("Informe ao menos o número do pregão e a data do certame.");
+    return;
+  }
+  try {
+    await fetch(API_URL, { method:"POST", body: JSON.stringify(lic) });
+    alert("✅ Licitação salva com sucesso!");
+    Object.values(inputs).forEach(i=>i.value="");
+    carregarLicitacoes();
+  } catch(err) {
+    console.error(err);
+    alert("Erro ao salvar. Veja console.");
+  }
+});
+
+document.getElementById("clearBtn").addEventListener("click", () => {
+  if (confirm("Deseja limpar os campos?")) Object.values(inputs).forEach(i=>i.value="");
+});
+
+document.getElementById("reloadBtn").addEventListener("click", carregarLicitacoes);
+
+carregarLicitacoes();
+</script>
+</body>
+</html>
